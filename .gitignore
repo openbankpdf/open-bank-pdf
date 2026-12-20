@@ -1,0 +1,15 @@
+# Never commit real statements. Keep your own files in private/ (ignored).
+private/
+*.pdf
+*.csv
+*.qfx
+*.ofx
+statements/
+
+# Tools and system files
+node_modules/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log

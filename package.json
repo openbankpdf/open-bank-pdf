@@ -1,0 +1,29 @@
+{
+  "name": "open-bank-pdf",
+  "version": "0.1.0",
+  "description": "Read transactions from bank statement PDFs on the user's device. No server, no bank login, no network.",
+  "main": "src/index.js",
+  "files": [
+    "src/",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node tests/test.js"
+  },
+  "keywords": [
+    "bank statement",
+    "pdf",
+    "parser",
+    "transactions",
+    "chase",
+    "wells fargo",
+    "privacy",
+    "local-first"
+  ],
+  "author": "Statement Scout",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
