@@ -182,7 +182,7 @@ const ChasePDF = (() => {
       if (m) found.push(name + (m[1] ? ' (with a colon)' : ''));
       else if (!kind || (kind === 'card' ? CARD : CHECKING).test(name)) missing.push(name);   // only labels that statement type uses
     }
-    return { readAs: kind ? `Chase ${kind === 'card' ? 'credit card' : 'checking'}${/for business|business card|\bink\b/i.test(all) ? ' (business)' : ''}` : (/chase/i.test(all) ? 'Chase, type not recognized' : 'not a Chase statement'),
+    return { readAs: kind ? `Chase ${kind === 'card' ? 'credit card' : 'checking'}${/for business|business card|\bink\b/i.test(all) ? ' (business)' : ''}` : (/\bchase\b/i.test(all) ? 'Chase, type not recognized' : 'not a Chase statement'),
       found, missing };
   }
 

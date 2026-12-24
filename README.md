@@ -14,6 +14,7 @@ Open Bank PDF powers the PDF import in [Statement Scout](https://statementscout.
 | Bank | Statements | Status |
 |------|------------|--------|
 | Chase | Checking, credit cards (personal and business) | Tested |
+| Citi | Credit cards (checked on Double Cash, 2026 layouts) | Tested |
 | Wells Fargo | Checking and savings | Tested |
 
 **Tested** means it's covered by the test suite and used in Statement Scout. Banks added by contributors will be marked **Community** until they've been checked the same way. We don't promise to support every bank or every layout change, but new adapters are very welcome: see [Adding a bank](#adding-a-bank).
@@ -64,11 +65,12 @@ try {
 
 ### Browser
 
-Load the four files in this order. They add one global, `OpenBankPDF`.
+Load the five files in this order. They add one global, `OpenBankPDF`.
 
 ```html
 <script src="open-bank-pdf/src/common.js"></script>
 <script src="open-bank-pdf/src/adapters/chase.js"></script>
+<script src="open-bank-pdf/src/adapters/citi-cards.js"></script>
 <script src="open-bank-pdf/src/adapters/wells-fargo.js"></script>
 <script src="open-bank-pdf/src/index.js"></script>
 <script>
@@ -91,18 +93,18 @@ Reads a statement and returns:
   end: 1767916800000,
   datesFrom: 'statement' | 'file name' | 'guessed',   // where the period came from
   last4: '7890',               // last four digits of the account, when printed
-  balanced: true | false | null,   // the statement's own totals add up / don't / none printed
+  balanced: true | false | null,   // the statement's own totals add up / don't (or couldn't be found) / none printed
   undated: 0,                  // rows printed with no date (they get the date of the row above)
   all: [{ date, desc, amt }],          // every row; amt < 0 is money out, > 0 is money in
   transactions: [{ date, desc, amount }]   // money going out only, as positive amounts
 }
 ```
 
-Rows in `all` may carry extra fields from their adapter (for example the printed text before cleaning).
+Rows in `all` may carry extra fields from their adapter (for example the printed text before cleaning). Citi prints two dates: `date` is the day of the purchase, and rows in `all` and `transactions` also have `post` when the purchase posted on another day.
 
 `options`:
 
-- `bank`: an adapter id (`'chase'`, `'wells-fargo'`) to skip detection
+- `bank`: an adapter id (`'chase'`, `'citi-cards'`, `'wells-fargo'`) to skip detection
 - `fileName`: the file's name. Chase puts the statement date in it, which helps when the PDF doesn't print one.
 - `today`: a timestamp to treat as now (for tests)
 
@@ -152,7 +154,7 @@ const ExampleBank = {
 OpenBankPDF.register({ id: 'example-cu', name: 'Example Credit Union', kinds: ['checking'], adapter: ExampleBank });
 ```
 
-The Chase and Wells Fargo adapters in `src/adapters/` are full examples, including wrapped descriptions, dates without years and balance checks. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build a made-up test statement for your bank.
+The adapters in `src/adapters/` are full examples, including wrapped descriptions, dates without years and balance checks. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build a made-up test statement for your bank.
 
 ## Tests
 

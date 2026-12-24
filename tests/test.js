@@ -2,9 +2,11 @@
 // Run: npm test   (or: node tests/test.js)
 const OBP = require('../src/index.js');
 const chase = require('../src/adapters/chase.js');
+const citi = require('../src/adapters/citi-cards.js');
 const wells = require('../src/adapters/wells-fargo.js');
 const chaseChecking = require('../fixtures/chase-checking.js');
 const chaseCard = require('../fixtures/chase-card.js');
+const citiCard = require('../fixtures/citi-card.js');
 const wellsFargo = require('../fixtures/wells-fargo.js');
 
 let failures = 0, passes = 0;
@@ -76,6 +78,33 @@ console.log('Chase credit card');
   check('another bank\'s PDF is turned away', /Chase/.test(err), err);
 }
 
+// ---------- Citi credit card ----------
+console.log('Citi credit card');
+{
+  const r = citi.read(citiCard.current()), U = Date.UTC;
+  check('reads the kind, account and period', r.kind === 'card' && r.last4 === '4321' && r.start === U(2025, 11, 28) && r.end === U(2026, 0, 27), JSON.stringify([r.kind, r.last4]));
+  check('reads every row, money in and out', r.all.length === 6 && r.transactions.length === 3 && r.all[0].amt === 50, JSON.stringify(r.all.map(x => [x.desc, x.amt])));
+  check('December dates belong to the year before, with the posting date when it differs', r.all[1].date === U(2025, 11, 30) && r.all[1].post === U(2025, 11, 31) && r.all[0].date === U(2026, 0, 20) && !('post' in r.all[0]));
+  check('an amount one or two lines down belongs to the row above', r.all[1].amt === 6.5 && r.all[2].amt === 30 && r.all[3].amt === -41.25 && r.all[3].desc === 'EXAMPLE RAIL PARIS FRA', JSON.stringify(r.all.map(x => [x.desc, x.amt])));
+  check('the code in the left margin does not hide a purchase', r.all[4].desc === 'EXAMPLE TACOS' && r.all[4].amt === -20.5);
+  check('"Billing Disputes" are not charges', !r.all.some(x => x.date === U(2025, 11, 14)));
+  check('adds up', r.balanced === true);
+  check('a wrong balance is caught', citi.read(citiCard.current('$27.50')).balanced === false);
+  const part = citiCard.current(); part[0].find(i => i.str === '+$1.25').str = '+$1.50';
+  check('a wrong part of the summary box is caught', citi.read(part).balanced === false);
+
+  const o = citi.read(citiCard.older());
+  check('older layout: purchases beside the rewards column are read', o.all.length === 5 && o.transactions.filter(t => t.amount === 0.99).length === 2 && o.all[1].desc === 'EXAMPLE STREAM EXAMPLEVILLE CA', JSON.stringify(o.all.map(x => [x.desc, x.amt])));
+  check('older layout: adds up, and a wrong balance is caught', o.balanced === true && citi.read(citiCard.older('$149.47')).balanced === false && o.last4 === '4321');
+  const blind = citiCard.older(); blind[0] = blind[0].filter(i => i.x < 391 || /Account Summary|citicards/.test(i.str));
+  check('balances that cannot be found are false, never silent', citi.read(blind).balanced === false);
+
+  check('a Citi bank account stops at the kind step', stepOf(() => citi.read([row(700, [36, 'Citibank checking account'])])) === 'kind');
+  check('a Chase statement is not taken for Citi, nor the other way round', !citi.kindOf(chaseCard()[0].map(i => i.str).join('\n')) && !chase.kindOf(citiCard.current().flat().map(i => i.str).join('\n')));
+  const dg = citi.diagnose(citiCard.current());
+  check('diagnose lists labels only', dg.readAs === 'Citi credit card' && !JSON.stringify(dg).match(/\d{3}/));
+}
+
 // ---------- Wells Fargo ----------
 console.log('Wells Fargo checking');
 {
@@ -95,8 +124,10 @@ console.log('Wells Fargo checking');
 // ---------- The entry point: detection, options, errors, your own adapter ----------
 console.log('Entry point');
 {
-  check('lists the built-in banks', JSON.stringify(OBP.banks().map(b => b.id)) === '["chase","wells-fargo"]');
+  check('lists the built-in banks', JSON.stringify(OBP.banks().map(b => b.id)) === '["chase","citi-cards","wells-fargo"]');
   check('identifies a Chase card statement', JSON.stringify(OBP.identify(chaseCard())) === JSON.stringify({ bank: 'chase', name: 'Chase', kind: 'card' }));
+  check('identifies a Citi card statement', JSON.stringify(OBP.identify(citiCard.older())) === JSON.stringify({ bank: 'citi-cards', name: 'Citi', kind: 'card' }) && OBP.read(citiCard.current()).bankName === 'Citi');
+  check('"purchase" is not Chase in an error report', OBP.diagnose([row(700, [40, 'Example Bank purchases'])]).every(d => /^not a /.test(d.readAs)));
   check('identifies a Wells Fargo statement', OBP.identify(wellsFargo()).bank === 'wells-fargo');
   check('returns null for an unknown statement', OBP.identify([row(700, [40, 'Example Bank statement'])]) === null);
   const a = OBP.read(chaseChecking(), { fileName: 'statement.pdf' });
@@ -106,7 +137,7 @@ console.log('Entry point');
   check('an unknown bank stops at the "kind" step', stepOf(() => OBP.read([row(700, [40, 'Example Bank statement'])])) === 'kind');
   check('an unknown { bank } id stops at the "kind" step', stepOf(() => OBP.read(chaseCard(), { bank: 'nope' })) === 'kind');
   const dg = OBP.diagnose(chaseCard());
-  check('diagnose() reports every adapter, with no amounts', dg.length === 2 && dg[0].bank === 'chase' && !JSON.stringify(dg).match(/\d\.\d\d/), JSON.stringify(dg));
+  check('diagnose() reports every adapter, with no amounts', dg.length === 3 && dg[0].bank === 'chase' && !JSON.stringify(dg).match(/\d\.\d\d/), JSON.stringify(dg));
 
   // A minimal adapter, the way a contributor would write one.
   const ExampleBank = {
@@ -134,7 +165,7 @@ console.log('Entry point');
 console.log('Privacy');
 {
   const fs = require('fs'), path = require('path');
-  const files = ['src/index.js', 'src/common.js', 'src/adapters/chase.js', 'src/adapters/wells-fargo.js'];
+  const files = ['src/index.js', 'src/common.js', 'src/adapters/chase.js', 'src/adapters/citi-cards.js', 'src/adapters/wells-fargo.js'];
   const banned = /\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|document\.cookie|importScripts|navigator\.)\b|require\(['"](https?|net|http|https|dns|child_process|fs)['"]\)/;
   for (const f of files) {
     const code = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\/.*$/gm, '');

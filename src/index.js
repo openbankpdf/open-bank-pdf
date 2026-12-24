@@ -5,11 +5,13 @@
 const OpenBankPDF = (() => {
   const common = typeof PDFCommon !== 'undefined' ? PDFCommon : require('./common.js');
   const chase = typeof ChasePDF !== 'undefined' ? ChasePDF : require('./adapters/chase.js');
+  const citi = typeof CitiCardsPDF !== 'undefined' ? CitiCardsPDF : require('./adapters/citi-cards.js');
   const wells = typeof WellsFargoPDF !== 'undefined' ? WellsFargoPDF : require('./adapters/wells-fargo.js');
 
   // Each adapter: id, name, and the reader's own functions. kindOf(text) says whether a statement is this bank's.
   const adapters = [
     { id: 'chase', name: 'Chase', kinds: ['checking', 'card'], adapter: chase },
+    { id: 'citi-cards', name: 'Citi', kinds: ['card'], adapter: citi },
     { id: 'wells-fargo', name: 'Wells Fargo', kinds: ['checking'], adapter: wells },
   ];
   const stop = (msg, step) => Object.assign(new Error(msg), { step });
@@ -35,7 +37,7 @@ const OpenBankPDF = (() => {
 
   // Read a statement. options: { bank (skip detection), fileName (some banks put the date in it), today (for tests) }
   // Returns { bank, bankName, kind, start, end, datesFrom, last4, balanced, undated, all, transactions }.
-  //   all: every row as { date, desc, amt } (amt < 0 = money out)
+  //   all: every row as { date, desc, amt } (amt < 0 = money out). Citi rows also have post, the posting date, when it's another day
   //   transactions: money going out only, as { date, desc, amount } (amount > 0)
   //   balanced: true if the statement's own totals add up, false if not, null if it prints none to check
   // Throws an Error with .step = 'pdf' (no text: a scan or photo), 'kind' (not a supported statement),
