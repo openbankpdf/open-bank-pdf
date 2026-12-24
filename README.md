@@ -30,7 +30,7 @@ The library doesn't include pdf.js, so you choose its version and how you load i
 ## Install
 
 ```bash
-npm install open-bank-pdf
+npm install github:openbankpdf/open-bank-pdf
 ```
 
 Or copy the `src` folder into your project. There's no build step and no dependencies.
