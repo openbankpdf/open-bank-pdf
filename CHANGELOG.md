@@ -2,7 +2,11 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased (0.1.0)
+## Unreleased
+
+- README: the pdf.js example now works in Safari.
+
+## 0.1.0 (December 24, 2026)
 
 First public version, taken from the PDF import in Statement Scout.
 

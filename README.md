@@ -45,8 +45,15 @@ Both examples need the page text as `pages`: one array per page of `{ str, x, y 
 const doc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 const pages = [];
 for (let i = 1; i <= doc.numPages; i++) {
-  const content = await (await doc.getPage(i)).getTextContent();
-  pages.push(content.items.map(item => ({ str: item.str, x: item.transform[4], y: item.transform[5] })));
+  // Read piece by piece: getTextContent() can fail in Safari
+  const reader = (await doc.getPage(i)).streamTextContent().getReader();
+  const items = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    items.push(...value.items);
+  }
+  pages.push(items.map(item => ({ str: item.str, x: item.transform[4], y: item.transform[5] })));
 }
 ```
 
