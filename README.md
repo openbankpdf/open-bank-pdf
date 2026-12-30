@@ -14,6 +14,7 @@ Open Bank PDF powers the PDF import in [Statement Scout](https://statementscout.
 | Bank | Statements | Status |
 |------|------------|--------|
 | Chase | Checking, credit cards (personal and business) | Tested |
+| Chime | Checking and the Chime Card (not savings or Credit Builder) | Tested |
 | Citi | Credit cards (checked on Double Cash, 2026 layouts) | Tested |
 | Wells Fargo | Checking and savings | Tested |
 
@@ -72,11 +73,12 @@ try {
 
 ### Browser
 
-Load the five files in this order. They add one global, `OpenBankPDF`.
+Load the six files in this order. They add one global, `OpenBankPDF`.
 
 ```html
 <script src="open-bank-pdf/src/common.js"></script>
 <script src="open-bank-pdf/src/adapters/chase.js"></script>
+<script src="open-bank-pdf/src/adapters/chime.js"></script>
 <script src="open-bank-pdf/src/adapters/citi-cards.js"></script>
 <script src="open-bank-pdf/src/adapters/wells-fargo.js"></script>
 <script src="open-bank-pdf/src/index.js"></script>
@@ -107,11 +109,11 @@ Reads a statement and returns:
 }
 ```
 
-Rows in `all` may carry extra fields from their adapter (for example the printed text before cleaning). Citi prints two dates: `date` is the day of the purchase, and rows in `all` and `transactions` also have `post` when the purchase posted on another day.
+Rows in `all` may carry extra fields from their adapter (for example the printed text before cleaning). Chime and Citi print two dates: `date` is the day of the purchase, and rows in `all` and `transactions` also have `post` when the purchase posted on another day.
 
 `options`:
 
-- `bank`: an adapter id (`'chase'`, `'citi-cards'`, `'wells-fargo'`) to skip detection
+- `bank`: an adapter id (`'chase'`, `'chime'`, `'citi-cards'`, `'wells-fargo'`) to skip detection
 - `fileName`: the file's name. Chase puts the statement date in it, which helps when the PDF doesn't print one.
 - `today`: a timestamp to treat as now (for tests)
 

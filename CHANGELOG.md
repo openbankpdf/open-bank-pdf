@@ -4,6 +4,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- **Chime**: checking statements, checked by adding every row to the beginning balance, and Chime Card statements, checked against each table's total and the new balance. Reads rows whose full name falls on the next page, headings on two lines, and gives the settlement date as `post`. A Chime Card PDF also holds an activity list and the secured account; those aren't read.
 - README: the pdf.js example now works in Safari.
 
 ## 0.1.0 (December 24, 2026)
